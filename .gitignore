@@ -1,6 +1,7 @@
 /docs/
 /materials/
 /template/
+/model/
 
 .env
 .env.*
