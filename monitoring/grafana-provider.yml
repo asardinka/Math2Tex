@@ -1,0 +1,7 @@
+apiVersion: 1
+
+providers:
+  - name: Math2Tex
+    type: file
+    options:
+      path: /etc/grafana/dashboards

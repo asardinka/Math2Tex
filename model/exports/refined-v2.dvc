@@ -1,0 +1,6 @@
+outs:
+- md5: 716ea1ba1a57647b287779087cbf4d21.dir
+  size: 397827065
+  nfiles: 7
+  hash: md5
+  path: refined-v2

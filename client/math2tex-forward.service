@@ -1,0 +1,14 @@
+[Unit]
+Description=Math2Tex API forwarding through the laptop SSH tunnel
+After=network-online.target ssh.service
+Wants=network-online.target
+
+[Service]
+User=asard-edge
+ExecStart=/usr/bin/ssh -F /dev/null -NT -p 8095 -i /etc/math2tex-forward/client-key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/etc/math2tex-forward/known_hosts -o ConnectTimeout=10 -o ExitOnForwardFailure=yes -o ServerAliveInterval=20 -o ServerAliveCountMax=3 -L 127.0.0.1:18086:127.0.0.1:5050 asardinka@127.0.0.1
+Restart=always
+RestartSec=5s
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

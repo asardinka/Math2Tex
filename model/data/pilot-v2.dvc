@@ -1,0 +1,6 @@
+outs:
+- md5: 4109561063835950a8a1035357c91458.dir
+  size: 2150095
+  nfiles: 4
+  hash: md5
+  path: pilot-v2

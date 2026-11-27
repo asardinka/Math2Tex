@@ -1,0 +1,13 @@
+/.venv/
+/tools/
+/runs/
+/mlruns/
+/mlflow.db*
+/evaluation/closed_v1.jsonl
+/data/*
+/exports/*
+/weights/*
+!/data/*.dvc
+!/exports/*.dvc
+!/weights/*.dvc
+**/__pycache__/

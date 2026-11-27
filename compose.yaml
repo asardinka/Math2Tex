@@ -1,0 +1,103 @@
+name: math2tex
+
+services:
+  api:
+    build: ./api
+    environment:
+      MODEL_BACKEND: ${MODEL_BACKEND:-stub}
+      LLAMA_URL: http://llama:8080
+      DATABASE_PATH: /data/math2tex.sqlite3
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      DRIFT_REFERENCE_PATH: /etc/math2tex/drift-reference.jsonl
+    ports:
+      - "127.0.0.1:${MATH2TEX_PORT:-8080}:8000"
+    volumes:
+      - api-data:/data
+      - ./monitoring/drift-reference.jsonl:/etc/math2tex/drift-reference.jsonl:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/healthz', timeout=2).close()"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  llama:
+    image: math2tex-api:latest
+    profiles: [model]
+    entrypoint: ["/runtime/llama-server"]
+    environment:
+      LD_LIBRARY_PATH: /runtime
+    command: [
+      "--model", "/models/refined-v2.gguf", "--host", "0.0.0.0", "--port", "8080",
+      "--ctx-size", "1024", "--parallel", "1", "--threads", "4", "--threads-batch", "4",
+      "--n-gpu-layers", "0", "--cache-ram", "0", "--no-webui"
+    ]
+    volumes:
+      - type: bind
+        source: ./model/tools/llama-b8185-linux-cpu
+        target: /runtime
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${MODEL_PATH:-./model/exports/refined-v2/model-q4_k_m.gguf}
+        target: /models/refined-v2.gguf
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  kafka:
+    image: apache/kafka:4.3.2
+    environment:
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx256m
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+
+  n8n:
+    image: n8nio/n8n:2.49.7
+    environment:
+      GENERIC_TIMEZONE: Europe/Moscow
+      TZ: Europe/Moscow
+      N8N_EDITOR_BASE_URL: http://localhost:5055
+    ports:
+      - "127.0.0.1:5055:5678"
+    volumes:
+      - n8n-data:/home/node/.n8n
+
+  prometheus:
+    image: prom/prometheus:v3.13.5
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    environment:
+      GF_SERVER_ROOT_URL: http://localhost:5056/
+    ports:
+      - "127.0.0.1:5056:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana-datasource.yml:/etc/grafana/provisioning/datasources/math2tex.yml:ro
+      - ./monitoring/grafana-provider.yml:/etc/grafana/provisioning/dashboards/math2tex.yml:ro
+      - ./monitoring/grafana-dashboard.json:/etc/grafana/dashboards/math2tex.json:ro
+
+volumes:
+  api-data:
+  kafka-data:
+  n8n-data:
+  prometheus-data:
+  grafana-data:

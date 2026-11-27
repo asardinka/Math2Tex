@@ -1,0 +1,134 @@
+{
+  "uid": "math2tex-service",
+  "title": "Math2Tex",
+  "schemaVersion": 42,
+  "timezone": "browser",
+  "refresh": "15s",
+  "time": {"from": "now-30m", "to": "now"},
+  "panels": [
+    {
+      "id": 1,
+      "title": "Доступность API",
+      "type": "stat",
+      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "math2tex-prometheus"},
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {"text": "Недоступен", "color": "red"},
+                "1": {"text": "Доступен", "color": "green"}
+              }
+            }
+          ]
+        }
+      },
+      "options": {"colorMode": "value", "graphMode": "none"},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"math2tex-api\"}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Ответы HTTP с запуска API",
+      "type": "timeseries",
+      "gridPos": {"x": 6, "y": 0, "w": 18, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "math2tex-prometheus"},
+      "fieldConfig": {"defaults": {"min": 0, "decimals": 0}},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (route, status_code) (math2tex_http_requests_total{job=\"math2tex-api\"})",
+          "legendFormat": "{{route}} · {{status_code}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Задержка HTTP, p95",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "math2tex-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s", "min": 0}},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (route, le) (rate(math2tex_http_request_duration_seconds_bucket{job=\"math2tex-api\"}[$__rate_interval])))",
+          "legendFormat": "{{route}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Время перевода, p95",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "math2tex-prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s", "min": 0}},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (backend_version, le) (rate(math2tex_inference_duration_seconds_bucket{job=\"math2tex-api\"}[$__rate_interval])))",
+          "legendFormat": "{{backend_version}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Дрейф тем запросов",
+      "type": "stat",
+      "gridPos": {"x": 0, "y": 16, "w": 12, "h": 5},
+      "datasource": {"type": "prometheus", "uid": "math2tex-prometheus"},
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {"text": "Ожидает данных", "color": "gray"},
+                "0": {"text": "Стабильно", "color": "green"},
+                "1": {"text": "Обнаружен", "color": "red"}
+              }
+            }
+          ]
+        }
+      },
+      "options": {"colorMode": "value", "graphMode": "none"},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "math2tex_drift_topic_status{job=\"math2tex-api\"}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Запросов в окне Evidently",
+      "type": "stat",
+      "gridPos": {"x": 12, "y": 16, "w": 12, "h": 5},
+      "datasource": {"type": "prometheus", "uid": "math2tex-prometheus"},
+      "fieldConfig": {"defaults": {"decimals": 0}},
+      "options": {"colorMode": "none", "graphMode": "none"},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "math2tex_drift_window_size{job=\"math2tex-api\"}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    }
+  ]
+}

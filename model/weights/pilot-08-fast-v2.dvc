@@ -1,0 +1,6 @@
+outs:
+- md5: 8ad9c48f58daad9023d3324d54c5cb03.dir
+  size: 14373436
+  nfiles: 3
+  hash: md5
+  path: pilot-08-fast-v2

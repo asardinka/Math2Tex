@@ -1,0 +1,6 @@
+outs:
+- md5: 8ccabd342d2dd350eb9120f90a06fed6.dir
+  size: 14373436
+  nfiles: 3
+  hash: md5
+  path: qwen35-08-150000
